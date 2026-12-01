@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import csv
+from math import isfinite
 from pathlib import Path
 from .catalog import load_catalog
 from .engine import run_project
@@ -61,13 +62,17 @@ def compare_ftool(path:Path,relative_percent:float=.10,absolute_kn:float=.01):
     for r in rows:
         name=(r['tipo']+':'+r['identificador']+':'+r['componente']) if full else r['member']
         field='valor_FTOOL_PREENCHER' if full else 'N_kN_FTOOL_PREENCHER'
-        value=str(r.get(field,'')).strip()
+        value=(r.get(field) or '').strip()
         if not value:raise ValueError(f'FTool não fornecido para {name}; comparação pendente')
         expected=float(str(r['valor_POE'] if full else r['N_kN_POE']).replace(',','.'))
         actual=float(value.replace(',','.'))
-        error=abs(expected-actual)
         rel=float(r['tolerancia_rel_percent']) if full else relative_percent
         absolute=float(r['tolerancia_abs']) if full else absolute_kn
+        if not (isfinite(expected) and isfinite(actual)):
+            raise ValueError(f'Resultado não finito para {name}; comparação pendente')
+        if not (isfinite(rel) and isfinite(absolute) and rel >= 0 and absolute >= 0):
+            raise ValueError(f'Tolerância inválida para {name}; comparação pendente')
+        error=abs(expected-actual)
         tolerance=max(absolute,rel/100*max(abs(actual),abs(expected)))
         results.append({'identificador':name,'unidade':r['unidade'] if full else 'kN',
              'valor_poe':expected,'valor_ftool':actual,'erro_absoluto':error,
@@ -89,7 +94,10 @@ def main():
     d=sub.add_parser('dimperfil',help='exporta relação de solicitações');d.add_argument('project');d.add_argument('--out','-o',default='dimperfil.csv')
     args=parser.parse_args()
     if args.command=='compare':
-        rows=compare_ftool(Path(args.csv))
+        try:
+            rows=compare_ftool(Path(args.csv))
+        except (OSError, ValueError, KeyError) as error:
+            parser.exit(1, f'Comparação FTool pendente. {error}\n')
         Path(args.out).write_text(json.dumps(rows,indent=2,ensure_ascii=False),encoding='utf-8')
         passed=sum(r['aprovado'] for r in rows)
         print(f'FTool comparados: {passed}/{len(rows)} aprovados. Arquivo: {args.out}')

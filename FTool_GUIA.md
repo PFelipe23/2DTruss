@@ -1,94 +1,60 @@
-# FTool — protocolo de validação cruzada (2DTruss Python v0.1.0)
+# Benchmarks de análise linear no FTool — 2DTruss v0.1
 
-## Status
+Os três casos foram executados no Windows com o [FTool Educacional 3.00 Lisboa](verification/ftool/versao-ftool.jpg), distribuído pelo Tecgraf/PUC-Rio. Os arquivos `.ftl` são editáveis e os `.pos` são as saídas originais da análise. A conferência cobre a resposta elástica linear de treliças planas nos três casos abaixo. [Manual da versão 3.00](https://www.tecgraf.puc-rio.br/ftp_pub/users/lfm/ftoolman300-en.pdf)
 
-**Referências analíticas: verificadas por testes automatizados. Resultados numéricos efetivamente produzidos no FTool: PENDENTES.**
+## Tolerâncias do protocolo
 
-Gere as tabelas de geometria, apoios e carregamentos a partir dos modelos de referência. Os CSVs servem à reprodução manual no FTool. Os resultados exportados vêm do 2DTruss.
+Os limites absolutos e relativos foram definidos antes da execução externa e mantidos na comparação. Uma linha passa se `|2DTruss − FTool|` for menor ou igual ao maior entre a tolerância absoluta e a relativa multiplicada pela maior magnitude dos dois valores.
 
-Na raiz do repositório, execute:
+| Grandeza | Tolerância absoluta | Tolerância relativa |
+|---|---:|---:|
+| Esforço normal N | 0,01 kN | 0,10% |
+| Reações RX e RY | 0,01 kN | 0,10% |
+| Deslocamentos UX e UY | 0,02 mm | 0,50% |
 
-~~~powershell
-python -m poe_truss.cli ftool examples/FTool_A02_trelica_triangular.json --case F10 --out output/verification/ftool/A02
-python -m poe_truss.cli ftool examples/cobertura_duas_aguas.json --case S_GRAV --out output/verification/ftool/B01
-python -m poe_truss.cli ftool examples/cobertura_duas_aguas.json --case W_UP --out output/verification/ftool/B02
-~~~
+Registre a causa de qualquer desvio fora da faixa ou abra uma regressão reproduzível com os projetos, o `.pos` e as linhas divergentes.
 
-Cada pacote inclui um manifesto que registra o modelo e o estado da validação. Preencha as tabelas dentro do pacote de trabalho.
+## Projetos e resultados
 
-## Benchmark A02 — triângulo (prioridade obrigatória)
+| Caso | Projeto 2DTruss | Evidências do FTool | Componentes aprovados |
+|---|---|---|---:|
+| A02 · Triângulo sob 10 kN | [JSON](examples/FTool_A02_trelica_triangular.json) · `F10` | [FTL](verification/ftool/A02/A02.ftl) · [POS](verification/ftool/A02/A02.pos) · [CSV](verification/ftool/A02/FTool_CONFRONTO_COMPLETO.csv) · [diagrama](verification/ftool/A02/diagrama.jpg) | 13/13 |
+| B01 · Pratt sob gravidade | [JSON](examples/cobertura_duas_aguas.json) · `S_GRAV` | [FTL](verification/ftool/B01/B01.ftl) · [POS](verification/ftool/B01/B01.pos) · [CSV](verification/ftool/B01/FTool_CONFRONTO_COMPLETO.csv) · [diagrama](verification/ftool/B01/diagrama.jpg) | 137/137 |
+| B02 · Pratt sob sucção assimétrica | [JSON](examples/FTool_B02_succao_assimetrica.json) · `W_UP_LEFT` | [FTL](verification/ftool/B02/B02.ftl) · [POS](verification/ftool/B02/B02.pos) · [CSV](verification/ftool/B02/FTool_CONFRONTO_COMPLETO.csv) · [diagrama](verification/ftool/B02/diagrama.jpg) | 137/137 |
 
-- Nós: A(0,0), B(4,0), C(2,1,5) em m.
-- Barras: AB, AC, BC; E = 200 GPa; área A = 10 cm² cada.
-- Apoios: A restrito X/Y; B restrito somente Y.
-- Ação: nó C; FY = −10 kN.
-- Convenção POE: tração positiva; compressão negativa.
+As tabelas incluem N de cada barra, UX/UY de cada nó e RX/RY dos apoios, inclusive os zeros. Os maiores desvios absolutos foram 0,00006419 kN em N, 0,00000916 kN em reação e 0,00047694 mm em deslocamento. A resolução decimal do `.pos` afeta os últimos algarismos dos deslocamentos e das forças de extremidade usadas para recompor as reações.
 
-| Resultado analítico | Valor |
-|---|---:|
-| AB | +6,666667 kN |
-| AC e BC | −8,333333 kN |
-| RAY e RBY | +5,000000 kN |
-| RAX | 0 kN |
-| UX(C) | +0,066667 mm |
-| UY(C) | −0,262500 mm |
-| UX(B) | +0,133333 mm |
+### A02 · Equilíbrio e trabalho virtual
 
-**Atenção ao grau de liberdade horizontal:** geometria e carga simétricas NÃO implicam UX(C)=0 quando somente a extremidade A bloqueia X; o apoio B permite deslocamento horizontal.
+Os nós são A(0; 0), B(4; 0) e C(2; 1,5), em metros. Todas as barras têm área de 10 cm² e E = 200 GPa. A restringe X e Y, B restringe Y e a força em C é de 10 kN para baixo.
 
-A flecha do nó C é verificável por energia de deformação / trabalho virtual:
+O equilíbrio de momentos em A dá `4 R_BY − 2 × 10 = 0`. O equilíbrio das forças dá `R_AY = R_BY = 5 kN` e `R_AX = 0`. No nó C, o seno da inclinação das diagonais é `1,5/2,5 = 0,6`, portanto `N_AC = N_BC = −25/3 kN`. O equilíbrio horizontal no nó A dá `N_AB = 20/3 kN`.
 
-\[\delta_{C,Y}=-\frac{(6.666,667)^2(4.000)+2(8.333,333)^2(2.500)}{10.000(200.000)(1.000)}=-0,2625\text{ mm}.\]
+No sistema virtual, uma carga unitária de 1 N para baixo em C produz esforços `n_i = N_i / 10.000`, com `N_i` em newtons. A soma `Σ N_i n_i L_i / (EA)` dá `+0,2625 mm` no sentido da carga virtual, ou `UY(C) = −0,2625 mm` no eixo global. O POS do FTool forneceu `UY(C) = −0,2625 mm`, `UX(C) = +0,06667 mm` e `UX(B) = +0,1333 mm`. A liberdade em X no apoio B permite os deslocamentos horizontais. A reação horizontal recomposta difere de zero por 0,000006 kN devido ao arredondamento dos esforços de extremidade.
 
-A fórmula considera as magnitudes de N em newtons (valores apresentados com pontuação decimal brasileira acima).
+### B01 e B02 · Cobertura de duas águas
 
-## Benchmark B01 — Pratt com 16 painéis
+Os dois modelos usam a mesma Pratt de 16 m e 16 painéis, altura de 1,10 m nos apoios, elevação de cumeeira de 1,20 m e espaçamento de 5 m entre pórticos. As áreas correspondem ao total de cada seção, inclusive as seções duplas do projeto. Em B01, as forças nodais de `S_GRAV` já incluem o peso próprio das barras e as demais parcelas da combinação.
 
-Arquivo `examples/cobertura_duas_aguas.json`; caso `S_GRAV`.
+Em B02, a sucção de 30 kgf/m² atua somente na água esquerda e na normal externa. Com `1 kgf = 10 N`, a intensidade é 0,30 kN/m². A força total aplicada é `0,30 × 5 × (−1,20; 8,00) = (−1,80; +12,00) kN`. O FTool retorna `RX(B00) = +1,80 kN`, `RY(B00) = −8,80875 kN` e `RY(B16) = −3,19125 kN`, em equilíbrio com as forças aplicadas. A pressão de referência serve ao benchmark de análise linear.
 
-- Treliça de 16 m, duas águas, altura base 1,10 m e elevação de cumeeira 1,20 m.
-- Área de influência definida por distância entre pórticos de 5 m.
-- Barras por grupo com E=200 GPa, área multiplicada pelas seções duplas.
-- Forças **nodais** no arquivo `output/verification/ftool/B01/nodes.csv` (kN).
-- Apoios no arquivo `supports.json`.
-- Confronte esforços N, reações e deslocamentos nos nós para a combinação selecionada.
+## Reproduzir a comparação
 
-## Benchmark B02 — sucção com componentes horizontais
+1. Exporte as entradas do 2DTruss na raiz do repositório. `nodes.csv` traz as coordenadas em m e as forças nodais em kN. `members.csv` traz a conectividade e as áreas em cm². Use E do projeto JSON em MPa e os vínculos de `supports.json`.
 
-Mesmo modelo B01, estado `W_UP` apenas. Os esforços nodais são gerados pela pressão normal à superfície inclinada.
+   ```powershell
+   python -m poe_truss.cli ftool examples/FTool_A02_trelica_triangular.json --case F10 --out output/verification/ftool/A02
+   python -m poe_truss.cli ftool examples/cobertura_duas_aguas.json --case S_GRAV --out output/verification/ftool/B01
+   python -m poe_truss.cli ftool examples/FTool_B02_succao_assimetrica.json --case W_UP_LEFT --out output/verification/ftool/B02
+   ```
 
-Verificar particularmente componentes FX, FY e o balanço das reações horizontais. O cálculo simplificado de vento **não equivale ao procedimento da NBR 6123**.
+2. Copie o `.ftl` arquivado para um local gravável, abra-o no FTool e confira as entradas exportadas. Cada barra usa uma seção genérica com a mesma área e com liberação de rotação em ambas as pontas. O FTool elimina os graus de liberdade rotacionais desconectados no modelo articulado. Aplique apenas as componentes nodais FX e FY exportadas. O peso próprio já presente em `S_GRAV` entra uma única vez pela via nodal.
+3. Habilite **Options → Save analysis result neutral file**. Acione **Axial force** para calcular e gravar o `.pos` junto ao `.ftl`. Os eixos globais são +X à direita e +Y para cima. No bloco `SIGMA_XX` do POS, o esforço normal em kN é o valor da ponta final ou o oposto do valor da ponta inicial. A convenção é tração positiva e compressão negativa. UX/UY no POS vêm em metros. Para obter RX/RY, projete as forças de extremidade nos eixos globais, some-as no nó e subtraia a carga nodal aplicada. A reação em uma direção livre é zero.
+4. Gere o CSV completo a partir do `.pos` e execute `compare`. O conversor confere nós, barras, áreas, E, apoios, liberações e cargas antes de preencher os resultados. As tolerâncias dessa conferência de entradas acomodam a precisão de gravação do POS e são independentes dos limites de comparação acima. Repita com `B01` e `B02` ou omita `--pos` para usar a saída arquivada.
 
-## Montagem no FTool
+   ```powershell
+   python -m verification.ftool_benchmarks A02 --pos output/verification/ftool/A02/A02.pos -o output/verification/ftool/A02/confronto.csv
+   python -m poe_truss.cli compare output/verification/ftool/A02/confronto.csv -o output/verification/ftool/A02/comparacao.json
+   ```
 
-1. Registrar o número de versão do FTool utilizado e sua edição.
-2. Definir as unidades do FTool com cuidado. Coordenadas e comprimentos nos CSVs estão em m, esforços em kN, áreas em cm², módulo E em MPa (200.000 MPa = 200 GPa).
-3. Reproduzir **exatamente** os nós e conectividades fornecidos em `nodes.csv` e `members.csv`.
-4. Configurar o modelo como treliça plana ideal: barras axiais/articuladas. Caso o FTool use elemento de pórtico, ajustar as liberações de momento com estabilidade e consistência apropriadas ao tipo de ligação.
-5. Configurar as restrições em `supports.json`: UX e UY são **independentes**.
-6. Aplicar as cargas nodais FX e FY do caso selecionado; não aplicar cargas distribuídas adicionais nem autopeso automático no FTool para os casos em que os CSVs já incorporam a parcela G1.
-7. Coletar N por barra, UX/UY por nó e RX/RY em apoios. Verificar e, se necessário, adaptar **apenas a convenção do sinal do esforço normal** antes de comparar.
-8. Copiar os valores efetivamente obtidos no FTool para a coluna vazia `valor_FTOOL_PREENCHER` de `FTool_CONFRONTO_COMPLETO.csv`.
-9. Executar `python -m poe_truss.cli compare <arquivo CSV preenchido> -o resultado.json`.
-10. Arquivar o projeto real do FTool, captura de tela, versão e planilha comparada. Sem essa documentação o benchmark permanece pendente.
-
-## Tolerâncias iniciais (não são tolerâncias normativas)
-
-| Resultado | Critério |
-|---|---|
-| Normal N | maior entre 0,10% e 0,01 kN |
-| Reação R | maior entre 0,10% e 0,01 kN |
-| Deslocamentos UX/UY | maior entre 0,50% e 0,02 mm |
-
-A comparação requer todas as linhas preenchidas, inclusive zeros. O código não marca nenhuma comparação como validada se o FTool não tiver fornecido resultados.
-
-## Testes complementares propostos
-
-- A01 barra isolada com restrição transversal na extremidade livre.
-- A03 inversão de cargas.
-- A04 rigidez dobrada.
-- C01 dois apoios em Y sem X: instabilidade.
-- C02 mudança de vinculação XY do lado esquerdo para o direito.
-- C03 apoios intermediários e estruturas hiperestáticas estáveis.
-- C04 perfis duplos com áreas equivalentes.
-- C05 vento assimétrico sobre uma água.
+O CSV emitido por `poe_truss.cli ftool` é um modelo de preenchimento e começa com `valor_FTOOL_PREENCHER` em branco. Para preenchimento manual, use os valores efetivamente gerados pelo FTool, inclusive zeros. `compare` avalia as linhas presentes no CSV e termina com erro antes de gravar um novo relatório quando encontra um resultado vazio ou inválido. Com todos os dados presentes, o relatório registra o erro e a aprovação por linha. O código de saída é 0 para aprovação de todas as linhas ou 2 para qualquer desvio fora da tolerância.

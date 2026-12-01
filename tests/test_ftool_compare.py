@@ -15,6 +15,13 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'pendente'):
             compare_ftool(sample)
 
+    def test_non_finite_external_value_is_not_a_comparison(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'incompleto.csv'
+            path.write_text('member;N_kN_POE;N_kN_FTOOL_PREENCHER\nAB;6.67;inf\n', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'pendente'):
+                compare_ftool(path)
+
     def test_synthetic_values_and_wrong_values(self):
         source=ROOT/'verification/FTool_A02/FTool_CONFRONTO_COMPLETO.csv'
         with open(source,encoding='utf-8-sig',newline='') as f:
