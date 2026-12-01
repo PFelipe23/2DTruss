@@ -1,0 +1,23 @@
+{
+  "schema": "poe-truss-python/v1",
+  "name": "FTool B02 — sucção na água esquerda de uma cobertura Pratt",
+  "geometry": {
+    "span_m": 16.0, "frame_spacing_m": 5.0,
+    "panels": 16, "height_m": 1.10, "rise_m": 1.20,
+    "roof_shape": "gable", "truss_type": "Pratt",
+    "purlin_max_m": 1.2, "angle_min_deg": 45.0, "angle_max_deg": 60.0
+  },
+  "material": {"E_MPa": 200000},
+  "sections": {
+    "superior": {"profile": "Ue 150x60x20x3,00", "count": 2},
+    "inferior": {"profile": "Ue 150x60x20x3,00", "count": 2},
+    "montante": {"profile": "U 100x50x2,65", "count": 1},
+    "diagonal": {"profile": "L laminada 60x60x4", "count": 2}
+  },
+  "load_cases": [
+    {"id":"W_UP_LEFT", "name":"Sucção na água esquerda, 30 kgf/m²", "action_class":"wind",
+     "kind":"surface", "value":30, "force_unit":"kgf", "application":"top",
+     "basis":"roof_surface", "direction":"outward_normal", "zone":"left"}
+  ],
+  "combinations": []
+}

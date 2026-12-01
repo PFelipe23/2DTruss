@@ -9,3 +9,5 @@
 *.jpg binary
 *.jpeg binary
 *.obj text eol=lf
+# Preserva os arquivos neutros originais gravados pelo FTool.
+verification/ftool/*/*.pos -text -diff
