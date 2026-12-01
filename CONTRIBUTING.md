@@ -17,7 +17,8 @@ No Ubuntu 24.04 ou 26.04, instale as bibliotecas de execução usadas pelo Qt. O
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends libegl1 libgl1 libglib2.0-0t64
+sudo apt-get install -y --no-install-recommends \
+  libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0t64 libxkbcommon0
 ```
 
 Use Python 3.12 com suporte ao módulo `venv` e execute os comandos abaixo na raiz do repositório. Para reproduzir a outra versão da matriz do CI, use `python3.10` no primeiro comando.
